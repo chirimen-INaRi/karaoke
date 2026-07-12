@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>カラオケ自己ベスト記録</title>
+    <style>
+        /* --- カラー変数定義 --- */
+        :root {
+            --bg-body: #f5f7fa;
+            --bg-container: #ffffff;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --border-color: #dddddd;
+            --table-th-bg: #f1f2f6;
+            --table-hover: #f8f9fa;
+            --bg-backup: #f8f9fa;
+            --border-backup: #e1e4e6;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #1e2022;
+            --bg-container: #2d3135;
+            --text-main: #f1f2f6;
+            --text-sub: #a4b0be;
+            --border-color: #4a4d52;
+            --table-th-bg: #3a3f44;
+            --table-hover: #353b41;
+            --bg-backup: #25282c;
+            --border-backup: #4a4d52;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px 10px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--bg-container);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            transition: background-color 0.3s;
+        }
+        
+        .theme-toggle-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: var(--table-th-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ff4757;
+            font-size: 24px;
+            margin-bottom: 25px;
+            padding-right: 80px;
+        }
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .search-group {
+            margin-bottom: 15px;
+            background: var(--table-th-bg);
+            padding: 12px;
+            border-radius: 6px;
+        }
+        input[type="text"], input[type="number"], textarea {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+            background-color: var(--bg-container);
+            color: var(--text-main);
+        }
+        #songName { flex: 2; min-width: 150px; }
+        #songScore { flex: 1; min-width: 80px; }
+        #songTag { flex: 2; min-width: 150px; }
+        #searchTag { width: 100%; max-width: 300px; }
+        
+        .btn-add {
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            min-width: 80px;
+        }
+        .btn-add:hover { background-color: #e84118; }
+        
+        .counter {
+            text-align: right;
+            font-size: 14px;
+            color: var(--text-sub);
+            margin-bottom: 15px;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-bottom: 30px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+        
+        .col-name { min-width: 220px; width: 40%; }
+        .col-score { min-width: 90px; width: 15%; }
+        .col-tags { min-width: 240px; width: 35%; }
+        .col-action { min-width: 70px; width: 10%; }
+
+        th {
+            background-color: var(--table-th-bg);
+            color: var(--text-main);
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+        th:hover { background-color: var(--border-color); }
+        th::after {
+            content: ' ↕';
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-left: 5px;
+        }
+        th.sort-asc::after { content: ' ▲'; color: #ff4757; }
+        th.sort-desc::after { content: ' ▼'; color: #ff4757; }
+
+        tr:hover { background-color: var(--table-hover); }
+        
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            align-items: center;
+        }
+        .tag-badge {
+            background-color: #e1f5fe;
+            color: #0288d1;
+            padding: 3px 8px;
+            border-radius: 15px;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        [data-theme="dark"] .tag-badge {
+            background-color: #004b70;
+            color: #e1f5fe;
+        }
+        .tag-delete {
+            cursor: pointer;
+            color: #b0bec5;
+            font-weight: bold;
+            font-size: 11px;
+            border: none;
+            background: none;
+            padding: 0 2px;
+        }
+        .tag-delete:hover { color: #d32f2f; }
+        
+        .btn-inline-add {
+            background-color: var(--table-th-bg);
+            border: 1px dashed var(--border-color);
+            color: var(--text-sub);
+            padding: 2px 6px;
+            font-size: 12px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .btn-inline-add:hover { background-color: #ff4757; color: white; border-style: solid; }
+
+        .delete-btn {
+            background-color: var(--border-color);
+            color: var(--text-main);
+            border: none;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .delete-btn:hover { background-color: #ff4757; color: white; }
+
+        .backup-section {
+            background-color: var(--bg-backup);
+            border: 1px solid var(--border-backup);
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 35px;
+        }
+        .backup-section h2 {
+            font-size: 18px;
+            margin-top: 0;
+            color: var(--text-main);
+            border-left: 4px solid #747d8c;
+            padding-left: 8px;
+        }
+        .backup-instructions {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        .backup-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-secondary {
+            background-color: #747d8c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .btn-secondary:hover { background-color: #57606f; }
+        
+        /* 全削除ボタン専用の攻撃的な赤色 */
+        .btn-danger {
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin-left: auto; /* 右端に寄せる */
+        }
+        .btn-danger:hover { background-color: #ff2a3b; }
+
+        @media (max-width: 600px) {
+            .btn-danger { margin-left: 0; width: 100%; text-align: center; } /* スマホでは改行して横いっぱいに */
+        }
+
+        #backupText {
+            width: 100%;
+            height: 80px;
+            font-family: monospace;
+            font-size: 12px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <button class="theme-toggle-btn" onclick="toggleTheme()" id="themeBtn">🌙 モード切替</button>
+
+    <h1>🎤 カラオケ自己ベスト記録</h1>
+    
+    <div class="form-group">
+        <input type="text" id="songName" placeholder="曲名を入力" maxlength="50" list="songSuggestions" autocomplete="off" oninput="handleSongInput(this)">
+        <input type="number" id="songScore" placeholder="得点" min="0" max="100" step="0.001">
+        <input type="text" id="songTag" placeholder="タグ（例: #アニソン #高音）" maxlength="100" list="tagSuggestions" autocomplete="off" oninput="handleTagInput(this)">
+        <button class="btn-add" onclick="addRecord()">追加</button>
+    </div>
+
+    <datalist id="songSuggestions"></datalist>
+    <datalist id="tagSuggestions"></datalist>
+
+    <div class="search-group">
+        🔍 <strong>タグで絞り込み:</strong> 
+        <input type="text" id="searchTag" placeholder="検索したいタグ名を入力..." oninput="updateTable()">
+    </div>
+
+    <div class="counter">
+        現在の記録数: <span id="currentCount">0</span> / 100 曲
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th id="th-name" class="col-name" onclick="sortTable('name')">曲名</th>
+                    <th id="th-score" class="col-score" onclick="sortTable('score')">得点</th>
+                    <th id="th-tags" class="col-tags" onclick="sortTable('tags')">タグ</th>
+                    <th class="col-action" style="cursor: default;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="recordTableBody"></tbody>
+        </table>
+    </div>
+
+    <div class="backup-section">
+        <h2>💾 データの管理（バックアップ・初期化）</h2>
+        <div class="backup-instructions">
+            <strong>【バックアップ手順】</strong><br>
+            1. 「データ書き出し」を押すと下の欄に文字列が表示されます。<br>
+            2. 出力された文字列を<strong>【データ保存用.txt】</strong>にコピーしてバックアップしてください。<br><br>
+            <strong>【復元手順】</strong><br>
+            保存しておいた文字列を下の欄に貼り付けて「データを読み込む」を押してください。
+        </div>
+        <div class="backup-actions">
+            <button class="btn-secondary" onclick="exportData()">データ書き出し</button>
+            <button class="btn-secondary" onclick="importData()">データを読み込む</button>
+            <button class="btn-danger" onclick="clearAllData()">データを全削除する</button>
+        </div>
+        <textarea id="backupText" placeholder="ここにバックアップデータ（文字列）が表示・入力されます"></textarea>
+    </div>
+</div>
+
+<script>
+    let records = JSON.parse(localStorage.getItem('karaokeRecords')) || [];
+    
+    let currentSort = {
+        key: 'score',
+        order: 'desc'
+    };
+
+    window.onload = function() {
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeButtonLabel(savedTheme);
+
+        records.forEach(r => {
+            if (!r.tags) r.tags = [];
+        });
+        sortData(currentSort.key, currentSort.order);
+        updateTable();
+    };
+
+    function toggleTheme() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateThemeButtonLabel(newTheme);
+    }
+
+    function updateThemeButtonLabel(theme) {
+        const btn = document.getElementById('themeBtn');
+        btn.textContent = theme === 'dark' ? '☀️ ライトモード' : '🌙 ダークモード';
+    }
+
+    function parseTags(tagStr) {
+        if (!tagStr) return [];
+        return tagStr.split('#')
+                     .map(t => t.trim())
+                     .filter(t => t.length > 0);
+    }
+
+    function handleSongInput(inputEl) {
+        const query = inputEl.value.trim().toLowerCase();
+        const datalist = document.getElementById('songSuggestions');
+        datalist.innerHTML = '';
+        if (query.length < 1) return;
+        const uniqueNames = [...new Set(records.map(r => r.name))];
+        const filtered = uniqueNames.filter(name => name.toLowerCase().includes(query));
+        filtered.slice(0, 5).forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            datalist.appendChild(option);
+        });
+    }
+
+    function handleTagInput(inputEl) {
+        const value = inputEl.value;
+        const datalist = document.getElementById('tagSuggestions');
+        datalist.innerHTML = '';
+        const parts = value.split('#');
+        const lastPart = parts[parts.length - 1].trim().toLowerCase();
+        if (lastPart.length < 1) return;
+        let allTags = [];
+        records.forEach(r => allTags = allTags.concat(r.tags));
+        const uniqueTags = [...new Set(allTags)];
+        const filtered = uniqueTags.filter(tag => tag.toLowerCase().includes(lastPart));
+        filtered.slice(0, 5).forEach(tag => {
+            const option = document.createElement('option');
+            const prefix = parts.slice(0, parts.length - 1).join('#');
+            option.value = prefix ? `${prefix} #${tag}` : `#${tag}`;
+            datalist.appendChild(option);
+        });
+    }
+
+    function addRecord() {
+        const nameInput = document.getElementById('songName');
+        const scoreInput = document.getElementById('songScore');
+        const tagInput = document.getElementById('songTag');
+        
+        const name = nameInput.value.trim();
+        const score = parseFloat(scoreInput.value);
+        const tags = parseTags(tagInput.value);
+
+        if (!name || isNaN(score)) {
+            alert('曲名と得点を正しく入力してください。');
+            return;
+        }
+        if (score < 0 || score > 100) {
+            alert('得点は0点から100点の間で入力してください。');
+            return;
+        }
+
+        const existingIndex = records.findIndex(r => r.name.toLowerCase() === name.toLowerCase());
+
+        if (existingIndex !== -1) {
+            if (score > records[existingIndex].score) {
+                const oldScore = records[existingIndex].score;
+                records[existingIndex].score = score;
+                if (tags.length > 0) {
+                    records[existingIndex].tags = [...new Set([...records[existingIndex].tags, ...tags])];
+                }
+                alert(`「${name}」の自己ベストを更新しました！\n（前回の記録: ${oldScore} 点 → 新しい記録: ${score} 点）`);
+            } else {
+                alert(`「${name}」はすでに登録されています。\n今回の点数 (${score} 点) は自己ベスト (${records[existingIndex].score} 点) を超えていないため、上書きしませんでした。`);
+                return;
+            }
+        } else {
+            if (records.length >= 100) {
+                alert('最大曲数（100曲）に達しているため、これ以上新しい曲を登録できません。');
+                return;
+            }
+            records.push({ name: name, score: score, tags: tags });
+        }
+        
+        sortData(currentSort.key, currentSort.order);
+        saveAndRefresh();
+
+        nameInput.value = '';
+        scoreInput.value = '';
+        tagInput.value = '';
+    }
+
+    function removeTag(recordIndex, tagIndex) {
+        records[recordIndex].tags.splice(tagIndex, 1);
+        saveAndRefresh();
+    }
+
+    function addInlineTag(recordIndex) {
+        let allTags = [];
+        records.forEach(r => allTags = allTags.concat(r.tags));
+        const uniqueTags = [...new Set(allTags)];
+        
+        let msg = '追加したいタグを入力してください：\n';
+        if(uniqueTags.length > 0) {
+            msg += `【既存のタグ候補】\n${uniqueTags.join(', ')}`;
+        }
+
+        const newTagStr = prompt(msg);
+        if (newTagStr && newTagStr.trim()) {
+            const cleanTag = newTagStr.replace(/#/g, '').trim();
+            if (cleanTag && !records[recordIndex].tags.includes(cleanTag)) {
+                records[recordIndex].tags.push(cleanTag);
+                saveAndRefresh();
+            }
+        }
+    }
+
+    function deleteRecord(index) {
+        if (confirm('この記録を削除しますか？')) {
+            records.splice(index, 1);
+            saveAndRefresh();
+        }
+    }
+
+    // --- LocalStorageのデータを安全に全削除する関数 ---
+    function clearAllData() {
+        if (records.length === 0) {
+            alert('削除するデータがありません。');
+            return;
+        }
+
+        // 誤削除防止のための2段階チェック
+        if (confirm('⚠️ 警告: 本当にすべてのカラオケ記録を削除しますか？\nこの操作は取り消せません。')) {
+            if (confirm('最終確認: バックアップは大丈夫ですか？ 本当に消去して初期状態に戻します。')) {
+                // LocalStorageから曲データを削除（テーマ設定は残すためremoveItemを使用）
+                localStorage.removeItem('karaokeRecords');
+                records = [];
+                saveAndRefresh();
+                document.getElementById('backupText').value = '';
+                alert('すべてのデータが削除され、初期状態に戻りました。');
+            }
+        }
+    }
+
+    function sortTable(key) {
+        if (currentSort.key === key) {
+            currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
+        } else {
+            currentSort.key = key;
+            currentSort.order = (key === 'score') ? 'desc' : 'asc';
+        }
+        sortData(currentSort.key, currentSort.order);
+        updateTable();
+    }
+
+    function sortData(key, order) {
+        records.sort((a, b) => {
+            let valA, valB;
+            if (key === 'tags') {
+                valA = a.tags.length > 0 ? a.tags[0] : "";
+                valB = b.tags.length > 0 ? b.tags[0] : "";
+                if (valA === "") return 1;
+                if (valB === "") return -1;
+            } else {
+                valA = a[key];
+                valB = b[key];
+            }
+            if (valA < valB) return order === 'asc' ? -1 : 1;
+            if (valA > valB) return order === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('karaokeRecords', JSON.stringify(records));
+        updateTable();
+        document.getElementById('songSuggestions').innerHTML = '';
+        document.getElementById('tagSuggestions').innerHTML = '';
+    }
+
+    function exportData() {
+        if (records.length === 0) {
+            alert('記録されたデータがありません。');
+            return;
+        }
+        const jsonStr = btoa(unescape(encodeURIComponent(JSON.stringify(records))));
+        const textarea = document.getElementById('backupText');
+        textarea.value = jsonStr;
+        textarea.select();
+        alert('データを書き出しました！文字列が全選択されているので、そのままコピーして【データ保存用.txt】などに保存してください。');
+    }
+
+    function importData() {
+        const textarea = document.getElementById('backupText');
+        const rawData = textarea.value.trim();
+
+        if (!rawData) {
+            alert('テキストエリアにバックアップ用の文字列を貼り付けてください。');
+            return;
+        }
+
+        if (confirm('データを読み込みますか？\n※現在ブラウザに保存されている記録は上書き（消去）されます。')) {
+            try {
+                const decodedJson = decodeURIComponent(escape(atob(rawData)));
+                const importedRecords = JSON.parse(decodedJson);
+
+                if (Array.isArray(importedRecords)) {
+                    if (importedRecords.length > 100) {
+                        alert('読み込もうとしたデータが100曲を超えています。先頭の100曲のみを読み込みます。');
+                        importedRecords.splice(100);
+                    }
+                    records = importedRecords;
+                    records.forEach(r => {
+                        if (!r.tags) r.tags = [];
+                    });
+                    sortData(currentSort.key, currentSort.order);
+                    saveAndRefresh();
+                    textarea.value = '';
+                    alert('データの復元が完了しました！');
+                } else {
+                    throw new Error('データ構造が正しくありません。');
+                }
+            } catch (e) {
+                alert('データの読み込みに失敗しました。文字列が正しくコピーされているか確認してください。');
+            }
+        }
+    }
+
+    function updateTable() {
+        const tbody = document.getElementById('recordTableBody');
+        const countSpan = document.getElementById('currentCount');
+        const searchQuery = document.getElementById('searchTag').value.trim().toLowerCase();
+        
+        tbody.innerHTML = '';
+        countSpan.textContent = records.length;
+
+        document.getElementById('th-name').className = '';
+        document.getElementById('th-score').className = '';
+        document.getElementById('th-tags').className = '';
+        
+        const sortKeyId = currentSort.key === 'tags' ? 'th-tags' : `th-${currentSort.key}`;
+        const currentTh = document.getElementById(sortKeyId);
+        if (currentTh) {
+            currentTh.className = currentSort.order === 'asc' ? 'sort-asc' : 'sort-desc';
+        }
+
+        records.forEach((record, originalIndex) => {
+            if (searchQuery) {
+                const hasMatchingTag = record.tags.some(tag => tag.toLowerCase().includes(searchQuery));
+                if (!hasMatchingTag) return;
+            }
+
+            const tr = document.createElement('tr');
+            
+            let tagsHtml = '<div class="tags-container">';
+            record.tags.forEach((tag, tagIndex) => {
+                tagsHtml += `
+                    <span class="tag-badge">
+                        #${escapeHtml(tag)}
+                        <button class="tag-delete" onclick="removeTag(${originalIndex}, ${tagIndex})" title="タグを削除">×</button>
+                    </span>`;
+            });
+            tagsHtml += `<button class="btn-inline-add" onclick="addInlineTag(${originalIndex})">＋ 追加</button>`;
+            tagsHtml += '</div>';
+            
+            tr.innerHTML = `
+                <td>${escapeHtml(record.name)}</td>
+                <td><strong>${record.score.toFixed(3).replace(/\.?0+$/, '')}</strong> 点</td>
+                <td>${tagsHtml}</td>
+                <td><button class="delete-btn" onclick="deleteRecord(${originalIndex})">削除</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+</script>
+
+</body>
+</html>
