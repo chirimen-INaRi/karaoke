@@ -324,7 +324,7 @@
         <div class="backup-instructions">
             <strong>【バックアップ手順】</strong><br>
             1. 「データ書き出し」を押すと下の欄に文字列が表示されます。<br>
-            2. 出力された文字列を<strong>【データ保存用.txt】</strong>にコピーしてバックアップしてください。<br><br>
+            2. 出力された文字列を<strong>【カラオケデータ.txt】</strong>などにコピーしてバックアップしてください。<br><br>
             <strong>【復元手順】</strong><br>
             保存しておいた文字列を下の欄に貼り付けて「データを読み込む」を押してください。
         </div>
@@ -498,7 +498,7 @@
         }
 
         // 誤削除防止のための2段階チェック
-        if (confirm('⚠️ 警告: 本当にすべてのカラオケ記録を削除しますか？\nこの操作は取り消せません。')) {
+        if (confirm('⚠️ 警告: 本当にすべてのデータを削除しますか？\nこの操作は取り消せません。')) {
             if (confirm('最終確認: バックアップは大丈夫ですか？ 本当に消去して初期状態に戻します。')) {
                 // LocalStorageから曲データを削除（テーマ設定は残すためremoveItemを使用）
                 localStorage.removeItem('karaokeRecords');
@@ -555,7 +555,7 @@
         const textarea = document.getElementById('backupText');
         textarea.value = jsonStr;
         textarea.select();
-        alert('データを書き出しました！文字列が全選択されているので、そのままコピーして【データ保存用.txt】などに保存してください。');
+        alert('データを書き出しました！文字列が全選択されているので、そのままコピーして【カラオケデータ.txt】などに保存してください。');
     }
 
     function importData() {
